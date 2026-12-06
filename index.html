@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#4a2c1d">
+<title>Solfège guitare</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un cahier d'exercices de guitare, clair, encourageant, sans bavardage
+   IDEA: la page de solfège posée sur le manche en palissandre
+   PICTURE: la portée et le manche eux-mêmes, en grand : ce sont les outils de travail
+   COLOUR and TYPE: palissandre profond, blanc papier, orange médiator ; Lexend, très lisible
+   LAYOUT: une colonne pour le téléphone, bandeau bois en tête, gros boutons au pouce */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141210);--ink:light-dark(#1d1916,#f3efe9);--mute:light-dark(#6f665e,#ada49b);--line:light-dark(#e7e0d7,#36312c);--panel:light-dark(#f7f2ec,#1f1c19);--wood:light-dark(#4a2c1d,#2c1b12);--wood2:light-dark(#5e3a28,#3d271b);--acc:light-dark(#e8590c,#ff8f45);--accInk:light-dark(#ffffff,#1d1208);--ok:light-dark(#1d7a4f,#4fd18f);--bad:light-dark(#c92a2a,#ff7070);--ghost:light-dark(#d3cabf,#4d4640)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Lexend,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--wood);color:#fff;display:flex;align-items:center;gap:10px;padding:10px max(4vw,14px);position:sticky;top:0;z-index:5}
+.top h1{font-size:20px;font-weight:600;margin:0;flex:1;line-height:1.15}
+.top button{background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:12px;min-height:44px;min-width:44px;padding:0 12px;cursor:pointer}
+.top .back{font-size:24px;line-height:1;padding:0}
+.top .back[hidden]{display:none}
+main{max-width:720px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+h2{font-size:18px;font-weight:600;margin:26px 0 10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--acc);background:var(--acc);color:var(--accInk);font-weight:600;cursor:pointer;text-align:center}
+.btn.sec{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn.sq{min-width:52px;padding:0 10px;font-size:20px}
+.btn.sec.on{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn:disabled{opacity:.45;cursor:default}
+.mini{min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;white-space:nowrap;font-size:15px}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--accInk);font-weight:500}
+.chip.static{cursor:default;min-height:36px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.center{justify-content:center}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.hint,small{color:var(--mute);font-size:14px}
+small{display:block;margin-top:2px}
+.empty{color:var(--mute);padding:18px 0}
+.nn{white-space:nowrap}.o{font-size:.72em;margin-left:.04em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:14px;overflow:hidden;flex-wrap:wrap}
+.seg button{min-height:44px;padding:0 14px;border:0;background:var(--bg);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--acc);color:var(--accInk);font-weight:600}
+</style>
+<header class="top"><button class="back" data-act="go" data-r="accueil" aria-label="Retour à l'accueil" hidden>‹</button><h1 id="ttl">Solfège guitare</h1><button data-act="go" data-r="reglages" id="setBtn">Réglages</button></header>
+
+<style>
+.hero{background:var(--panel);border-radius:20px;padding:14px 14px 8px;margin-top:4px}
+.heroHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.heroHead b{font-size:28px;line-height:1}
+.heroStaff svg,.selStaff svg{display:block}
+.exos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:430px){.exos{grid-template-columns:minmax(0,1fr)}}
+.exo{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;padding:14px;border-radius:18px;border:1px solid var(--line);background:var(--bg);cursor:pointer;align-items:center}
+.exo:disabled{opacity:.5;cursor:default}
+.exo .pic{grid-row:span 2;display:flex;align-items:center;gap:4px;color:var(--ink)}
+.exo .pic svg{display:block}
+.exo .pic i{font-style:normal;color:var(--acc);font-weight:600}
+.exoT{font-weight:600;font-size:17px;line-height:1.2}
+.exoD{color:var(--mute);font-size:14px;line-height:1.35}
+.foot{margin-top:28px}
+.sl{stroke:var(--ink);stroke-width:1.1;opacity:.75}
+.ll{stroke:var(--ink);stroke-width:1.6}
+.ll.off{stroke:var(--ghost)}.ll.on{stroke:var(--acc)}.ll.okc{stroke:var(--ok)}.ll.badc{stroke:var(--bad)}
+.clef,.nh,.ac{fill:var(--ink)}
+.nh.off,.ac.off{fill:var(--ghost)}.nh.on,.ac.on{fill:var(--acc)}.nh.okc,.ac.okc{fill:var(--ok)}.nh.badc,.ac.badc{fill:var(--bad)}
+.lab{font-size:11px;fill:var(--mute);text-anchor:middle}
+.lab.on{fill:var(--acc);font-weight:600}
+.hit{fill:transparent;cursor:pointer}
+</style>
+
+<style>
+.tabs{display:flex;gap:8px;margin:14px 0 12px;flex-wrap:wrap}
+.tabs.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tabs.three .tab{font-size:14px;padding:4px 4px}
+.tab{min-height:44px;padding:4px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500;line-height:1.2}
+.tab.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.selHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.selHead b{font-size:22px}
+.presets{display:flex;gap:8px;padding:4px 0 6px}
+.presets .chip{flex:none}
+.octRow{border-top:1px solid var(--line);padding:10px 0}
+.octHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .chip{min-width:64px;justify-content:center}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.sw input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.selStaff{display:flex;border:1px solid var(--line);border-radius:16px;background:var(--bg);margin:10px 0;overflow:hidden}
+.selStaff .fix{flex:none;border-right:1px solid var(--line)}
+.fbWrap{display:flex;border-radius:16px;overflow:hidden;margin:10px 0;background:var(--wood)}
+.fbLabels{flex:none;display:flex;flex-direction:column;background:var(--wood);border-right:1px solid rgba(255,255,255,.15)}
+.fbLabels button{border:0;background:transparent;color:#f6efe6;font-size:12px;text-align:left;padding:0 8px;cursor:pointer;line-height:1.1}
+.fbLabels button b{display:block;font-size:13px}
+.fb{display:block;max-width:none}
+.fb-wood{fill:var(--wood2)}.fb-fret{stroke:#bdb4a8;stroke-width:2}.fb-nut{stroke:#efe4d0;stroke-width:6}
+.fb-str{stroke:#e8dcc8}.fb-inl{fill:rgba(255,255,255,.22)}
+.dot{fill:rgba(255,255,255,.08);stroke:rgba(255,255,255,.38);stroke-width:1}
+.dot.on{fill:var(--acc);stroke:var(--acc)}
+.dt{fill:#f6efe6;font-size:10px;text-anchor:middle;pointer-events:none}
+.dt.on{fill:#1d1208;font-weight:600}
+.fnum{fill:#cbbfb1;font-size:12px;text-anchor:middle;pointer-events:none}.fnum.mk{fill:#fff;font-weight:600}
+.fbTap{cursor:pointer}
+.donebar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;border-top:1px solid var(--line);margin-top:14px}
+.donebar .btn{width:100%}
+</style>
+
+<style>
+.exoBar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.exoBar .stat{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.exoBar .stat .g{color:var(--ok)}.exoBar .stat .r{color:var(--bad)}
+.prompt{background:var(--panel);border-radius:20px;padding:10px 10px 12px;display:grid;justify-items:center;gap:6px;min-height:190px;align-content:center}
+.prompt.nm{min-height:120px}
+.stf{width:100%;max-width:340px;height:auto;display:block}
+.big{font-size:clamp(52px,17vw,78px);font-weight:600;line-height:1.05;letter-spacing:-.01em}
+.big.ok{color:var(--ok)}.big.bad{color:var(--bad)}
+.helpName{font-size:26px;font-weight:600;color:var(--acc);min-height:36px}
+.fbk{min-height:52px;text-align:center;font-weight:600;font-size:18px;margin:8px 0;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+.fbk.ok{color:var(--ok)}.fbk.bad{color:var(--bad)}
+.pad{display:grid;gap:10px}
+.padRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.padRow .lbl{color:var(--mute);font-size:14px;width:84px}
+.pad button{min-height:58px;font-size:21px;border-radius:14px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:500}
+.padRow button{min-width:56px;min-height:48px;font-size:18px}
+.pad button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.names{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.place .stf{max-width:380px;max-height:52vh;width:auto;touch-action:none;cursor:pointer}
+.place .tapz{background:var(--bg);border:2px dashed var(--line);border-radius:16px;padding:4px;display:flex;justify-content:center}
+.mic{display:grid;gap:10px;justify-items:center;text-align:center}
+.heard{font-size:30px;font-weight:600;min-height:44px;transition:opacity .2s}
+.heard.dim{opacity:.35}
+.tuner{width:100%;max-width:340px;height:20px;position:relative;border-radius:10px;background:var(--panel);overflow:hidden}
+.tuner::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--ink);opacity:.5}
+.tuner i{position:absolute;top:3px;bottom:3px;width:8px;margin-left:-4px;border-radius:4px;background:var(--acc);left:50%;transition:left .08s}
+.meter{width:100%;max-width:340px;height:10px;border-radius:6px;background:var(--line);position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);width:0}
+.meter b{position:absolute;top:0;bottom:0;width:3px;background:var(--ink)}
+.warn{background:var(--panel);border-radius:14px;padding:12px 14px;text-align:left;font-size:15px;margin:0}
+.reveal{display:grid;gap:8px;justify-items:center;width:100%}
+.rv-name{font-size:30px;font-weight:600;color:var(--acc)}
+.reveal,#rv{justify-self:stretch;width:100%}
+.reveal .scroll{justify-self:stretch;width:100%;border-radius:12px;background:var(--wood)}
+</style>
+
+<style>
+.bil{display:grid;gap:12px}
+.score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.score .big{font-size:clamp(56px,18vw,88px)}
+.score .of{font-size:.45em;color:var(--mute)}
+.okmsg{color:var(--ok);font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:50px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.set .opt{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set .opt.sw{display:flex;justify-content:space-between;gap:16px}
+.set .opt.sw span{flex:1}
+.set input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.set p{margin:8px 0}
+.credits{font-size:13px;color:var(--mute);margin-top:24px}
+</style>
+
+<main id="app"><p class="empty">Chargement…</p></main>
+
+<script>
+{
+const G = {"gClef":{"d":"M376 415C374 427 376 428 382 434C490 535 572 662 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C153 432 0 289 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -560 171 -658 322 -658C389 -658 519 -628 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 750 435 660 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182Z"},"gClef8vb":{"d":"M376 415C374 427 376 428 382 434C490 535 572 662 572 815C572 902 548 988 507 1048C492 1070 466 1098 455 1098C441 1098 410 1072 390 1050C316 968 292 843 292 739C292 681 299 616 306 575C308 563 309 561 297 551C153 432 0 289 0 87C0 -87 119 -252 364 -252C387 -252 413 -250 433 -246C444 -244 446 -243 448 -255C460 -322 475 -409 475 -456C475 -604 375 -622 316 -622C262 -622 236 -606 236 -593C236 -586 245 -583 268 -576C299 -567 335 -540 335 -482C335 -427 300 -380 239 -380C172 -380 132 -433 132 -495C132 -556 166 -645 294 -657C276 -668 266 -686 266 -709C266 -724 270 -736 278 -746C283 -753 285 -755 273 -760C241 -773 228 -795 228 -819C228 -852 252 -878 306 -878C355 -878 397 -853 397 -807C397 -789 393 -776 381 -763C374 -755 372 -753 384 -747C411 -733 421 -712 421 -694C421 -674 411 -657 390 -648C452 -629 519 -579 519 -458C519 -401 501 -306 490 -244C488 -232 489 -233 503 -227C604 -187 671 -102 671 11C671 139 577 252 430 252C404 252 404 252 401 270ZM470 943C503 943 530 916 530 861C530 750 435 660 356 591C349 585 345 586 343 599C339 625 337 659 337 691C337 847 409 943 470 943ZM361 262C364 243 364 244 346 238C258 208 201 129 201 44C201 -46 248 -110 316 -133C324 -136 336 -139 343 -139C351 -139 355 -134 355 -128C355 -121 347 -118 340 -115C298 -97 268 -54 268 -8C268 49 307 92 368 109C384 113 386 112 388 101L438 -197C440 -208 439 -208 424 -211C408 -214 388 -216 368 -216C193 -216 80 -119 80 20C80 79 90 158 173 252C233 319 279 356 326 394C336 402 338 401 340 390ZM430 103C428 115 429 118 441 117C522 110 589 42 589 -46C589 -109 551 -160 495 -188C483 -194 481 -194 479 -182ZM351 -657C375 -657 383 -673 383 -689C383 -706 376 -723 359 -735C355 -738 352 -738 344 -733C321 -715 313 -706 313 -692C313 -670 329 -657 351 -657ZM295 -773C300 -770 303 -771 310 -776C342 -801 350 -808 350 -823C350 -849 331 -863 307 -863C277 -863 267 -843 267 -825C267 -809 274 -786 295 -773Z"},"flat":{"d":"M12 -170C15 -174 18 -175 21 -175C24 -175 27 -173 27 -173C57 -156 81 -129 106 -112C195 -50 226 11 226 57C226 114 182 150 136 153C119 153 95 145 81 136C75 131 64 122 59 122C57 122 56 122 54 123C47 126 43 133 43 140C44 162 50 402 50 422C50 433 41 439 31 439C17 439 1 429 0 411C0 411 4 -160 12 -170ZM47 -81C47 -81 44 -21 44 19C44 35 45 47 46 51C53 71 93 100 116 100C145 100 157 67 157 42C157 -12 111 -66 68 -93C64 -95 61 -96 58 -96C49 -96 47 -86 47 -81Z"},"natural":{"d":"M141 181C139 181 138 180 137 180C137 180 73 157 47 157C41 157 37 158 37 162V329C37 336 31 341 25 341H12C5 341 0 336 0 329V-186C0 -192 3 -195 9 -195L11 -194C12 -194 14 -194 15 -193C29 -187 85 -163 114 -163C124 -163 131 -166 131 -174V-323C131 -330 136 -335 143 -335H156C162 -335 168 -330 168 -323V179C168 184 164 187 160 187C159 187 157 187 156 186ZM37 39C37 53 98 79 122 79C128 79 131 78 131 74V-29C131 -47 74 -70 49 -70C42 -70 37 -68 37 -64Z"},"sharp":{"d":"M237 118C244 121 249 129 249 135V206C249 211 246 214 242 214C240 214 239 214 237 213C237 213 217 205 212 204C205 204 198 209 198 217V339C198 345 192 350 184 350C174 350 168 345 168 339V209C167 199 164 186 155 180C143 173 109 159 92 155C83 155 80 167 80 175V295C80 301 73 306 66 306C56 306 50 301 50 295V160C50 146 44 136 38 133C32 130 12 122 12 122C5 120 0 112 0 106V35C0 29 3 26 9 26L11 27C12 27 27 33 35 37L36 38C44 38 50 28 50 20V-79C50 -90 45 -99 39 -102C33 -104 12 -113 12 -113C5 -115 0 -123 0 -129V-200C0 -206 3 -209 9 -209L11 -208C12 -208 26 -202 35 -199C36 -198 37 -198 38 -198C45 -198 50 -209 50 -214V-337C50 -343 56 -348 63 -348C73 -348 80 -343 80 -337V-198C80 -185 85 -178 90 -176L151 -151C151 -151 152 -151 152 -151L154 -150C163 -150 168 -162 168 -168V-293C168 -299 174 -304 181 -304C192 -304 198 -299 198 -293V-151C198 -143 202 -131 209 -128C216 -125 237 -117 237 -117C244 -114 249 -106 249 -100V-29C249 -24 246 -21 242 -21C240 -21 239 -21 237 -22L211 -32C205 -32 198 -26 198 -14V79C198 86 203 105 211 108ZM168 -45C162 -65 115 -85 92 -85C86 -85 81 -83 80 -80C78 -76 77 -54 77 -30C77 1 78 36 80 44C82 61 128 82 153 82C160 82 166 80 168 76C170 71 172 46 172 19C172 -8 170 -36 168 -45Z"},"noteheadBlack":{"d":"M97 -125C186 -125 295 -43 295 42C295 93 255 125 198 125C88 125 0 44 0 -42C0 -94 43 -125 97 -125Z"},"noteheadWhole":{"d":"M216 125C83 125 0 70 0 2C0 -65 57 -125 206 -125C370 -125 422 -68 422 2C422 73 309 125 216 125ZM111 63C122 98 159 103 190 103C259 103 314 29 314 -31C314 -62 301 -90 268 -98C258 -101 247 -102 237 -102C201 -102 164 -78 143 -50C123 -27 108 7 108 39C108 47 109 55 111 63Z"}};
+// YIN pitch estimator — de Cheveigné & Kawahara (2002), J. Acoust. Soc. Am. 111(4):1917-1930
+function makeYin(sr, opt) {
+  const fmin = opt.fmin || 70, fmax = opt.fmax || 1400, W = opt.W || 2048, thr = opt.thr || 0.15;
+  const tauMin = Math.max(2, Math.floor(sr / fmax));
+  const tauMax = Math.ceil(sr / fmin);
+  const d = new Float32Array(tauMax + 2);
+  return function (buf) {
+    const n = buf.length;
+    const tmax = Math.min(tauMax, n - W - 2);
+    // RMS over window
+    let e = 0; for (let j = 0; j < W; j++) e += buf[j] * buf[j];
+    const rms = Math.sqrt(e / W);
+    // 1) difference function
+    for (let tau = 1; tau <= tmax + 1; tau++) {
+      let s = 0;
+      for (let j = 0; j < W; j++) { const v = buf[j] - buf[j + tau]; s += v * v; }
+      d[tau] = s;
+    }
+    // 2) cumulative mean normalized difference
+    d[0] = 1; let run = 0;
+    for (let tau = 1; tau <= tmax + 1; tau++) { run += d[tau]; d[tau] = run > 0 ? d[tau] * tau / run : 1; }
+    // 3) absolute threshold + local minimum
+    let tau = -1;
+    for (let t = tauMin; t <= tmax; t++) {
+      if (d[t] < thr) { while (t + 1 <= tmax && d[t + 1] < d[t]) t++; tau = t; break; }
+    }
+    if (tau < 0) return { rms, freq: 0, conf: 0 };
+    // 4) parabolic interpolation
+    const x0 = d[tau - 1], x1 = d[tau], x2 = d[tau + 1];
+    const den = x0 - 2 * x1 + x2;
+    let sh = den !== 0 ? 0.5 * (x0 - x2) / den : 0;
+    if (!(Math.abs(sh) < 1)) sh = 0;
+    return { rms, freq: sr / (tau + sh), conf: 1 - x1 };
+  };
+}
+
+
+const $ = s => document.querySelector(s);
+const app = $('#app');
+const LET = ['C','D','E','F','G','A','B'], SOL = ['Do','Ré','Mi','Fa','Sol','La','Si'], PCS = [0,2,4,5,7,9,11];
+const OPEN = [64,59,55,50,45,40], STRN = ['Mi aigu','Si','Sol','Ré','La','Mi grave'];
+const GATES = [0.03, 0.015, 0.007, 0.0035, 0.0017];
+const SESS = {n10:['10 notes','n',10], n20:['20 notes','n',20], n50:['50 notes','n',50], t1:['1 min','t',60], t3:['3 min','t',180], free:['Sans fin','f',0]};
+const EXOS = {
+  1:{t:'Lire et nommer', d:'Une note sur la portée : tu donnes son nom.', from:'staff', to:'name', mic:false},
+  2:{t:'Lire et jouer', d:'Une note sur la portée : tu la joues à la guitare.', from:'staff', to:'guit', mic:true},
+  3:{t:'Nommer et écrire', d:'Un nom de note : tu la places sur la portée.', from:'name', to:'staff', mic:false},
+  4:{t:'Nommer et jouer', d:'Un nom de note : tu la joues à la guitare.', from:'name', to:'guit', mic:true}
+};
+
+/* ---------- stockage (tolérant aux erreurs) ---------- */
+const store = {
+  get(k, d){ try { const v = localStorage.getItem('solfege-guitare:' + k); return v ? JSON.parse(v) : d; } catch(e){ return d; } },
+  set(k, v){ try { localStorage.setItem('solfege-guitare:' + k, JSON.stringify(v)); } catch(e){} }
+};
+const DEF = {oct:'fr', withOct:false, strict2:true, maxFret:12, accPref:'#', sens:2, voice:false, vib:true, adapt:true, help2:false, showHeard:true, sess:'n20', tab:'names', selAcc:false, selVar:0};
+let S = Object.assign({}, DEF, store.get('settings', {}));
+const saveS = () => store.set('settings', S);
+let STATS = store.get('stats', {});
+
+/* ---------- notes ---------- */
+function parse(k){ const m = /^([A-G])([#b]?)(\d)$/.exec(k); return {l:LET.indexOf(m[1]), a:m[2]==='#'?1:m[2]==='b'?-1:0, o:+m[3]}; }
+function key(l, a, o){ return LET[l] + (a===1?'#':a===-1?'b':'') + o; }
+function midi(n){ return 12*(n.o+1) + PCS[n.l] + n.a; }
+const mk = k => midi(parse(k));
+function step(n){ return (n.o+1)*7 + n.l - 30; }       // guitare : écrite une octave au-dessus du son réel ; 0 = ligne du bas
+const sk = k => step(parse(k));
+const octLabel = o => S.oct==='fr' ? o-1 : o;
+const accSym = a => a===1?'♯':a===-1?'♭':'';
+function nm(k, withOct){ const n = parse(k); return SOL[n.l] + accSym(n.a) + (withOct ? octLabel(n.o) : ''); }
+function nmHTML(k, withOct){ const n = parse(k); return `<span class="nn">${SOL[n.l]}${accSym(n.a)}${withOct ? `<span class="o">${octLabel(n.o)}</span>` : ''}</span>`; }
+function spoken(k){ const n = parse(k); return SOL[n.l] + (n.a===1?' dièse':n.a===-1?' bémol':'') + (S.withOct ? ' ' + octLabel(n.o) : ''); }
+function spellings(m){ const o = Math.floor(m/12)-1, pc = m%12, i = PCS.indexOf(pc); if (i >= 0) return [key(i,0,o)]; return [key(PCS.indexOf(pc-1),1,o), key(PCS.indexOf(pc+1),-1,o)]; }
+function prefSpell(m){ const s = spellings(m); return s.length === 1 ? s[0] : (S.accPref === '#' ? s[0] : s[1]); }
+const cmpKey = (a, b) => mk(a) - mk(b) || sk(a) - sk(b);
+let UNI = null, UNIF = -1;
+function universe(){
+  if (UNIF === S.maxFret) return UNI;
+  const hi = 64 + S.maxFret, out = [];
+  for (let o = 2; o <= 6; o++) for (let l = 0; l < 7; l++) for (const a of [0,1,-1]) {
+    if ((a===1 && (l===2||l===6)) || (a===-1 && (l===0||l===3))) continue;
+    const m = midi({l,a,o}); if (m >= 40 && m <= hi) out.push(key(l,a,o));
+  }
+  UNI = out.sort(cmpKey); UNI.set = new Set(UNI); UNIF = S.maxFret; return UNI;
+}
+function positions(m){ const r = []; OPEN.forEach((om, s) => { const f = m - om; if (f >= 0 && f <= S.maxFret) r.push({s, f}); }); return r; }
+function natUpTo(f){ return universe().filter(k => !parse(k).a && positions(mk(k)).some(p => p.f <= f)); }
+const PRESETS = [
+  ['Cordes à vide', () => ['E2','A2','D3','G3','B3','E4']],
+  ['Naturelles, cases 0 à 3', () => natUpTo(3)],
+  ['Naturelles, cases 0 à 5', () => natUpTo(5)],
+  ['Naturelles, tout le manche', () => natUpTo(S.maxFret)],
+  ['Tout le manche avec altérations', () => universe().filter(k => { const a = parse(k).a; return !a || a === (S.accPref === '#' ? 1 : -1); })]
+];
+let SEL = new Set(store.get('sel', null) || natUpTo(3));
+const saveSel = () => store.set('sel', [...SEL]);
+const pool = () => [...SEL].filter(k => universe().set.has(k)).sort(cmpKey);
+function tog(k){ SEL.has(k) ? SEL.delete(k) : SEL.add(k); saveSel(); }
+function setGroup(keys){ const all = keys.length && keys.every(k => SEL.has(k)); keys.forEach(k => all ? SEL.delete(k) : SEL.add(k)); saveSel(); }
+
+/* ---------- dessin : portée ---------- */
+const NW = 422/250;                       // largeur d'une ronde, en interlignes
+function glyph(name, x, y, sp, cls){ const s = sp/250; return `<path class="${cls}" d="${G[name].d}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${s.toFixed(4)} ${(-s).toFixed(4)})"/>`; }
+function staffLines(x0, x1, Y){ let s = ''; for (let i = 0; i < 5; i++){ const y = Y(i*2).toFixed(1); s += `<line class="sl" x1="${x0}" x2="${x1}" y1="${y}" y2="${y}"/>`; } return s; }
+function noteSVG(k, x, Y, sp, cls){
+  const n = parse(k), st = step(n), y = Y(st), e = sp*0.45; let s = '';
+  const ledger = L => `<line class="ll ${cls}" x1="${(x-e).toFixed(1)}" x2="${(x+NW*sp+e).toFixed(1)}" y1="${Y(L).toFixed(1)}" y2="${Y(L).toFixed(1)}"/>`;
+  for (let L = -2; L >= st; L -= 2) s += ledger(L);
+  for (let L = 10; L <= st; L += 2) s += ledger(L);
+  if (n.a) s += glyph(n.a > 0 ? 'sharp' : 'flat', x - sp*(n.a > 0 ? 1.3 : 1.2), y, sp, 'ac ' + cls);
+  return s + glyph('noteheadWhole', x, y, sp, 'nh ' + cls);
+}
+function frame(lo, hi, sp, pad){ const yb = pad + hi*sp/2; return {Y: s => yb - s*sp/2, H: yb - lo*sp/2 + pad, yb}; }
+function stepRange(keys, minLo, minHi){ const st = keys.map(sk); return [Math.min(minLo, Math.min(...st) - 1), Math.max(minHi, Math.max(...st) + 1)]; }
+
+function seqStaff(keys){                  // la sélection, en gamme montante (image de l'accueil)
+  const sp = 11, [lo, hi] = stepRange(keys, -6, 11), {Y, H} = frame(lo, hi, sp, 6);
+  const cw = sp*3.3, x0 = sp*3.4, W = x0 + keys.length*cw + sp, HH = H + 14;
+  let s = `<svg viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Notes choisies sur la portée">` + staffLines(0, W, Y) + glyph('gClef8vb', sp*0.6, Y(2), sp, 'clef');
+  keys.forEach((k, i) => { const cx = x0 + i*cw + cw/2; s += noteSVG(k, cx - NW*sp/2 + (parse(k).a ? sp*0.5 : 0), Y, sp, '') + `<text class="lab" x="${cx}" y="${HH - 4}">${nm(k, true)}</text>`; });
+  return s + '</svg>';
+}
+function promptStaff(k, cls, rng){
+  const sp = 18, [lo, hi] = rng, {Y, H} = frame(lo, hi, sp, 8), W = sp*13;
+  return `<svg class="stf" viewBox="0 0 ${W} ${H}" role="img" aria-label="Note à lire">${staffLines(0, W, Y)}${glyph('gClef8vb', sp*0.6, Y(2), sp, 'clef')}${noteSVG(k, W*0.56, Y, sp, cls || '')}</svg>`;
+}
+
+/* ---------- dessin : manche ---------- */
+function fretSVG(o){
+  o = o || {};
+  const mf = S.maxFret, mini = !!o.mini, rowH = mini ? 28 : 38, ow = mini ? 32 : 46, fw = mini ? 38 : 54, pt = mini ? 6 : 10;
+  const W = ow + mf*fw + 8, Hb = 6*rowH, H = pt + Hb + (mini ? 18 : 30);
+  const ys = i => pt + i*rowH + rowH/2, xc = f => f === 0 ? ow/2 - 2 : ow + (f - 0.5)*fw, r = rowH*0.42;
+  let s = `<svg class="fb" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Manche de la guitare, cases 0 à ${mf}">`;
+  s += `<rect class="fb-wood" x="${ow}" y="${pt}" width="${mf*fw}" height="${Hb}"/>`;
+  const MARK = [3,5,7,9,12,15,17,19];
+  if (mini) { for (const f of [3,5,7,9,15,17,19]) if (f <= mf) s += `<circle class="fb-inl" cx="${xc(f)}" cy="${pt + 3*rowH}" r="${rowH*0.16}"/>`;
+    if (mf >= 12) for (const q of [1.5, 4.5]) s += `<circle class="fb-inl" cx="${xc(12)}" cy="${pt + q*rowH}" r="${rowH*0.16}"/>`; }
+  for (let f = 1; f <= mf; f++) s += `<line class="fb-fret" x1="${ow + f*fw}" x2="${ow + f*fw}" y1="${pt}" y2="${pt + Hb}"/>`;
+  s += `<line class="fb-nut" x1="${ow}" x2="${ow}" y1="${pt}" y2="${pt + Hb}"/>`;
+  for (let i = 0; i < 6; i++) s += `<line class="fb-str" x1="2" x2="${W - 4}" y1="${ys(i)}" y2="${ys(i)}" stroke-width="${(0.9 + i*0.38).toFixed(2)}"/>`;
+  for (let f = 0; f <= mf; f++) {
+    s += `<text class="fnum${MARK.includes(f) ? ' mk' : ''}" x="${xc(f)}" y="${pt + Hb + (mini ? 13 : 20)}">${f}${!mini && MARK.includes(f) ? (f === 12 ? ' ••' : ' •') : ''}</text>`;
+    if (!mini) s += `<rect class="hit" x="${xc(f) - fw/2}" y="${pt + Hb}" width="${fw}" height="30" data-act="fretNat" data-f="${f}"/>`;
+  }
+  for (let i = 0; i < 6; i++) for (let f = 0; f <= mf; f++) {
+    const m = OPEN[i] + f, x = xc(f), y = ys(i);
+    let on, k;
+    if (mini) { const q = o.marks.find(q => q.m === m); if (!q) continue; on = true; k = q.k; }
+    else { const sel = spellings(m).filter(q => SEL.has(q)); on = sel.length > 0; k = on ? (sel.find(q => q === prefSpell(m)) || sel[0]) : prefSpell(m); }
+    const n = parse(k), lab = SOL[n.l] + accSym(n.a);
+    s += `<g ${mini ? '' : `class="fbTap" data-act="fbTog" data-m="${m}"`}><circle class="dot${on ? ' on' : ''}" cx="${x}" cy="${y}" r="${r}"/>`
+      + `<text class="dt${on ? ' on' : ''}" x="${x}" y="${y - (mini ? 3 : 2)}" dominant-baseline="central" font-size="${mini ? 9 : 10.5}">${lab}</text>`
+      + `<text class="dt${on ? ' on' : ''}" x="${x}" y="${y + (mini ? 7 : 10)}" dominant-baseline="central" font-size="${mini ? 7.5 : 8}">${octLabel(n.o)}</text></g>`;
+  }
+  return {svg: s + '</svg>', rowH, pt, H};
+}
+
+/* ---------- petites icônes des cartes ---------- */
+const IC = {
+  staff: `<svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><g stroke="currentColor" stroke-width="1.2" opacity=".8">${[5,10,15,20,25].map(y => `<line x1="1" x2="33" y1="${y}" y2="${y}"/>`).join('')}</g><ellipse cx="18" cy="12.5" rx="4.6" ry="3.2" fill="currentColor" transform="rotate(-20 18 12.5)"/></svg>`,
+  name: `<svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><rect x="1.5" y="5" width="31" height="20" rx="6" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="17" y="19.5" text-anchor="middle" font-size="12" font-weight="600" fill="currentColor">Do</text></svg>`,
+  guit: `<svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true"><path d="M8 26c-4 0-6-3-5-6 .6-2 2-2.6 2-4 0-2 1-4 4-4 2.4 0 3 1.4 4.4 1.4S16 12 18 12c3 0 4.6 2.6 3.6 5-.8 2 .4 3 .4 4.8 0 3-3 4.2-6 4.2z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="19" r="2" fill="currentColor"/><path d="M16 17L30 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`
+};
+
+/* ---------- navigation ---------- */
+let X = null, LAST = null, TICK = null, statEx = 1, resetArm = false;
+function setTop(title, back){ $('#ttl').textContent = title; $('.top .back').hidden = !back; }
+function go(r){ if (location.hash !== '#' + r) location.hash = r; else route(); }
+function route(){
+  const r = location.hash.slice(1) || 'accueil';
+  if (r !== 'exercice' && X && X.running) { stopSession(); LAST = X; }
+  const f = {accueil:renderHome, notes:renderNotes, exercice:renderExo, reglages:renderSettings, stats:renderStats, bilan:renderBilan}[r] || renderHome;
+  f(); window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+/* ---------- accueil ---------- */
+function renderHome(){
+  setTop('Solfège guitare', false);
+  const p = pool(), ok = p.length > 0;
+  app.innerHTML = `<section class="hero">
+      <div class="heroHead"><div><b>${p.length}</b> note${p.length > 1 ? 's' : ''} à travailler</div><button class="btn sec" data-act="go" data-r="notes">Choisir les notes</button></div>
+      ${ok ? `<div class="scroll heroStaff">${seqStaff(p)}</div>` : `<p class="empty">Aucune note choisie : commence par « Choisir les notes ».</p>`}
+    </section>
+    <h2>Exercices</h2>
+    <div class="exos">${[1,2,3,4].map(i => { const e = EXOS[i]; return `<button class="exo" data-act="start" data-ex="${i}" ${ok ? '' : 'disabled'}>
+        <span class="pic">${IC[e.from]}<i>›</i>${IC[e.to]}</span><span class="exoT">${i}. ${e.t}</span><span class="exoD">${e.d}${e.mic ? ' Avec le micro.' : ''}</span></button>`; }).join('')}</div>
+    <h2>Longueur d'une série</h2>
+    <div class="row">${Object.entries(SESS).map(([k, v]) => `<button class="chip ${S.sess === k ? 'on' : ''}" data-act="sess" data-k="${k}">${v[0]}</button>`).join('')}</div>
+    <div class="row foot"><button class="btn sec" data-act="go" data-r="stats">Statistiques</button><button class="btn sec" data-act="go" data-r="reglages">Réglages</button></div>`;
+}
+
+/* ---------- choix des notes ---------- */
+function renderNotes(){
+  setTop('Notes à travailler', true);
+  app.innerHTML = `<div class="selHead"><div><b id="cnt"></b></div><button class="mini" data-act="clear">Tout effacer</button></div>
+    <div class="scroll presets">${PRESETS.map((p, i) => `<button class="chip" data-act="preset" data-i="${i}">${p[0]}</button>`).join('')}</div>
+    <div class="tabs three" role="tablist">${[['names','Nom + octave'],['staff','Portée'],['fret','Manche']].map(([v, l]) => `<button class="tab ${S.tab === v ? 'on' : ''}" role="tab" aria-selected="${S.tab === v}" data-act="tab" data-v="${v}">${l}</button>`).join('')}</div>
+    <div id="selView"></div>
+    <div class="donebar"><button class="btn" data-act="go" data-r="accueil">Terminé</button></div>`;
+  renderSel();
+}
+function renderSel(){
+  const v = $('#selView'); if (!v) return;
+  const keep = [...v.querySelectorAll('.scroll')].map(e => e.scrollLeft);
+  const n = pool().length; $('#cnt').textContent = n + ' note' + (n > 1 ? 's' : '') + ' choisie' + (n > 1 ? 's' : '');
+  v.innerHTML = S.tab === 'staff' ? viewStaff() : S.tab === 'fret' ? viewFret() : viewNames();
+  v.querySelectorAll('.scroll').forEach((e, i) => { if (keep[i] != null) e.scrollLeft = keep[i]; });
+}
+function viewNames(){
+  const groups = {};
+  for (const k of universe()) { const n = parse(k); if (n.a && !S.selAcc) continue; (groups[n.o] = groups[n.o] || []).push(k); }
+  return `<label class="sw"><input type="checkbox" data-set="selAcc" ${S.selAcc ? 'checked' : ''}> Afficher les dièses et les bémols</label>`
+    + Object.keys(groups).sort().map(o => `<div class="octRow"><div class="octHead"><span>Octave ${octLabel(+o)}</span><button class="mini" data-act="octAll" data-o="${o}">Tout / rien</button></div>
+      <div class="chips">${groups[o].map(k => `<button class="chip ${SEL.has(k) ? 'on' : ''}" data-act="tog" data-k="${k}" aria-pressed="${SEL.has(k)}">${nmHTML(k, true)}</button>`).join('')}</div></div>`).join('');
+}
+function viewStaff(){
+  const va = S.selVar, cols = universe().filter(k => parse(k).a === va), sp = 12;
+  const [lo, hi] = stepRange(universe(), -6, 11), {Y, H} = frame(lo, hi, sp, 6), HH = H + 16;
+  const cw = sp*(va ? 3.6 : 3.0), W = cols.length*cw + sp;
+  const fix = `<svg viewBox="0 0 ${sp*3.2} ${HH}" width="${sp*3.2}" height="${HH}" aria-hidden="true">${staffLines(0, sp*3.2, Y)}${glyph('gClef8vb', sp*0.6, Y(2), sp, 'clef')}</svg>`;
+  let s = `<svg viewBox="0 0 ${W} ${HH}" width="${W}" height="${HH}" role="img" aria-label="Portée : touche une note pour la choisir">${staffLines(0, W, Y)}`;
+  cols.forEach((k, i) => {
+    const on = SEL.has(k), cx = i*cw + cw/2 + sp*0.3, c = on ? 'on' : 'off';
+    s += noteSVG(k, cx - NW*sp/2 + (va ? sp*0.55 : 0), Y, sp, c) + `<text class="lab ${on ? 'on' : ''}" x="${cx}" y="${HH - 4}">${nm(k, true)}</text>`
+      + `<rect class="hit" x="${cx - cw/2}" y="0" width="${cw}" height="${HH}" data-act="tog" data-k="${k}"><title>${nm(k, true)}</title></rect>`;
+  });
+  s += '</svg>';
+  return `<div class="row"><div class="seg">${[[0,'♮ Naturelles'],[1,'♯ Dièses'],[-1,'♭ Bémols']].map(([v, l]) => `<button class="${va === v ? 'on' : ''}" data-act="selVar" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div class="selStaff"><div class="fix">${fix}</div><div class="scroll">${s}</div></div>
+    <div class="row"><button class="mini" data-act="varAll">Toutes ces notes / aucune</button></div>
+    <p class="hint">Touche une note pour l'ajouter ou la retirer. Les notes en orange sont choisies. Glisse la portée de côté pour voir les aigus.</p>`;
+}
+function viewFret(){
+  const fb = fretSVG();
+  const labs = STRN.map((n, i) => `<button style="height:${fb.rowH}px" data-act="strNat" data-s="${i}"><b>${i + 1}</b>${n}</button>`).join('');
+  return `<div class="row"><span class="hint">Notes altérées écrites en</span><div class="seg">${[['#','♯ dièses'],['b','♭ bémols']].map(([v, l]) => `<button class="${S.accPref === v ? 'on' : ''}" data-act="set" data-k="accPref" data-v="${v}">${l}</button>`).join('')}</div></div>
+    <div class="fbWrap"><div class="fbLabels" style="padding-top:${fb.pt}px;padding-bottom:${fb.H - fb.pt - 6*fb.rowH}px">${labs}</div><div class="scroll">${fb.svg}</div></div>
+    <p class="hint">Touche une case pour ajouter ou retirer sa note. Une même note se joue souvent à plusieurs endroits : ils s'allument ensemble. Touche le nom d'une corde ou un numéro de case pour prendre toutes ses notes naturelles.</p>`;
+}
+
+/* ---------- micro ---------- */
+const Mic = {
+  on:false, muted:false, hist:[], cb:null,
+  async start(cb){
+    this.cb = cb; if (this.on) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('nomedia'), {name:'NoMedia'});
+    this.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+    const AC = window.AudioContext || window.webkitAudioContext;
+    this.ctx = new AC();
+    if (this.ctx.state === 'suspended') { try { await this.ctx.resume(); } catch(e){} }
+    const src = this.ctx.createMediaStreamSource(this.stream);
+    this.an = this.ctx.createAnalyser(); this.an.fftSize = 4096; src.connect(this.an);
+    this.buf = new Float32Array(this.an.fftSize);
+    this.yin = makeYin(this.ctx.sampleRate, {W:2048, thr:0.15, fmin:70, fmax:1400});
+    this.hist = []; this.on = true;
+    this.iv = setInterval(() => this.tick(), 40);
+  },
+  stop(){
+    clearInterval(this.iv); this.on = false; clearTimeout(this.mt); this.muted = false;
+    try { this.stream && this.stream.getTracks().forEach(t => t.stop()); } catch(e){}
+    try { this.ctx && this.ctx.close(); } catch(e){}
+    this.stream = this.ctx = null;
+  },
+  mute(ms){ this.muted = true; this.hist = []; clearTimeout(this.mt); if (ms) this.mt = setTimeout(() => { this.muted = false; }, ms); },
+  tick(){
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    this.an.getFloatTimeDomainData(this.buf);
+    const r = this.yin(this.buf), gate = GATES[S.sens] || GATES[2];
+    let m = null, mf = null;
+    if (!this.muted && r.freq > 0 && r.rms >= gate) { mf = 69 + 12*Math.log2(r.freq/440); m = Math.round(mf); }
+    this.hist.push(m); if (this.hist.length > 4) this.hist.shift();
+    const c = {}; let stable = null;
+    for (const v of this.hist) if (v != null && (c[v] = (c[v] || 0) + 1) >= 3) stable = v;
+    if (this.cb) this.cb({rms:r.rms, gate, m, mf, stable});
+  }
+};
+function micProblem(err){
+  if (!window.isSecureContext) return "Le micro n'est accessible que sur une page sécurisée (adresse en https).";
+  const fp = document.permissionsPolicy || document.featurePolicy;
+  try { if (fp && fp.allowsFeature && !fp.allowsFeature('microphone')) return "Le micro est bloqué dans cette fenêtre (c'est le cas dans l'appli Claude).";} catch(e){}
+  const n = err && err.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return "L'accès au micro a été refusé. Autorise-le pour ce site dans Chrome (icône à gauche de l'adresse), puis relance l'exercice.";
+  if (n === 'NotFoundError') return "Aucun micro trouvé sur cet appareil.";
+  if (n === 'NoMedia') return "Ce navigateur ne donne pas accès au micro ici.";
+  return "Le micro n'a pas pu démarrer (" + (n || 'erreur') + ").";
+}
+async function wake(on){ try { if (on && navigator.wakeLock) WL = await navigator.wakeLock.request('screen'); else if (!on && WL) { WL.release(); WL = null; } } catch(e){} }
+let WL = null;
+function say(k){
+  if (!S.voice || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(spoken(k)); u.lang = 'fr-FR'; u.rate = 0.95;
+    const v = speechSynthesis.getVoices().find(v => /^fr/i.test(v.lang)); if (v) u.voice = v;
+    Mic.mute(3000);                                    // la voix ne doit pas être prise pour une note jouée
+    u.onend = u.onerror = () => Mic.mute(300);
+    speechSynthesis.speak(u);
+  } catch(e){ Mic.muted = false; }
+}
+
+/* ---------- séance ---------- */
+function stats(ex, k){ const e = STATS[ex] = STATS[ex] || {}; return e[k] = e[k] || {n:0, ok:0, f:0.3, t:0}; }
+function record(ex, k, ok, ms){ const s = stats(ex, k); s.n++; if (ok) s.ok++; s.f = s.f*0.7 + (ok ? 0 : 0.3); s.t = s.t ? s.t*0.7 + ms*0.3 : ms; store.set('stats', STATS); }
+function pick(){
+  const p = X.pool, last = X.last, anyOct = X.anyOct;
+  let c = p;
+  if (last && p.length > 1) {
+    const lm = mk(last);
+    const same = k => EXOS[X.ex].mic ? (anyOct ? (mk(k) - lm) % 12 === 0 : mk(k) === lm) : k === last;
+    const f = p.filter(k => !same(k)); if (f.length) c = f;
+  }
+  const w = c.map(k => S.adapt ? 1 + 4*((STATS[X.ex] && STATS[X.ex][k]) ? STATS[X.ex][k].f : 0.3) : 1);
+  let r = Math.random()*w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < c.length; i++) { r -= w[i]; if (r <= 0) return c[i]; }
+  return c[c.length - 1];
+}
+function startExo(ex){
+  const p = pool(); if (!p.length) return go('notes');
+  const [, typ, val] = SESS[S.sess] || SESS.n20;
+  ex = +ex;
+  X = {ex, pool:p, n:0, ok:0, log:[], typ, val, end: typ === 't' ? Date.now() + val*1000 : 0, running:true, last:null,
+       anyOct: ex === 2 ? !S.strict2 : ex === 4 ? !S.withOct : false, rng: stepRange(p, -6, 11), det:{ignore:null}, manual:false, why:''};
+  if (location.hash === '#exercice') route(); else location.hash = 'exercice';
+}
+async function renderExo(){
+  if (!X || !X.running) return go('accueil');
+  const e = EXOS[X.ex];
+  setTop(X.ex + '. ' + e.t, true);
+  app.innerHTML = `<div class="exoBar"><button class="mini" data-act="quit">Terminer</button><span class="stat" id="prog"></span><span class="stat" id="score"></span></div>
+    <div class="prompt" id="prompt"></div><div class="fbk" id="fbk" aria-live="polite"></div><div id="inter"></div>`;
+  clearInterval(TICK);
+  TICK = setInterval(() => { if (!X || !X.running) return; updBar(); if (X.typ === 't' && Date.now() >= X.end && !X.locked) finish(); }, 250);
+  if (e.mic) {
+    $('#inter').innerHTML = '<p class="hint" style="text-align:center">Démarrage du micro…</p>';
+    try { await Mic.start(onMic); wake(true); }
+    catch(err){ X.manual = true; X.why = micProblem(err); }
+    if (!X || !X.running) { Mic.stop(); return; }
+  }
+  nextPrompt();
+}
+function isOver(){ return X.typ === 'n' ? X.n >= X.val : X.typ === 't' ? Date.now() >= X.end : false; }
+function nextPrompt(){
+  if (!X || !X.running) return;
+  if (isOver()) return finish();
+  X.target = pick(); X.last = X.target;
+  X.failed = false; X.revealed = false; X.locked = false; X.start = Date.now();
+  X.ans = {l:null, a:0, o:null}; X.place = {st:null, a:0}; X.wrongShown = '';
+  Object.assign(X.det, {wm:null, wr:0, t0:Date.now(), sil:0, flag:null});
+  fb(''); drawPrompt(); drawInter(); updBar();
+  if (X.ex === 4) say(X.target);
+}
+function updBar(){
+  const p = $('#prog'), s = $('#score'); if (!p) return;
+  if (X.typ === 'n') p.textContent = 'Note ' + Math.min(X.n + 1, X.val) + ' / ' + X.val;
+  else if (X.typ === 't') { const r = Math.max(0, Math.ceil((X.end - Date.now())/1000)); p.textContent = Math.floor(r/60) + ':' + String(r%60).padStart(2, '0'); }
+  else p.textContent = 'Note ' + (X.n + 1);
+  s.innerHTML = `<span class="g">✓ ${X.ok}</span> · <span class="r">✗ ${X.n - X.ok}</span>`;
+}
+function fb(html, cls, next){ const f = $('#fbk'); if (!f) return; f.className = 'fbk ' + (cls || ''); f.innerHTML = html ? `<span>${html}</span>` + (next ? ' <button class="mini" data-act="next">Suivant</button>' : '') : ''; }
+function drawPrompt(state){
+  const el = $('#prompt'); if (!el) return;
+  const t = X.target;
+  el.classList.toggle('nm', X.ex > 2);
+  if (X.ex === 1 || X.ex === 2) {
+    el.innerHTML = promptStaff(t, state || '', X.rng)
+      + (X.ex === 2 ? `<label class="sw"><input type="checkbox" data-set="help2" ${S.help2 ? 'checked' : ''}> Aide : afficher le nom</label><div class="helpName">${S.help2 ? nmHTML(t, true) : ''}</div>` : '');
+  } else {
+    el.innerHTML = `<div class="big ${state === 'okc' ? 'ok' : state === 'badc' ? 'bad' : ''}">${nmHTML(t, S.withOct)}</div>`
+      + (X.ex === 4 ? `<p class="hint">${X.anyOct ? "Joue cette note, à n'importe quelle octave." : 'Joue cette note à cette octave.'}</p>` + (S.voice ? '<button class="mini" data-act="sayAgain">Réécouter</button>' : '') : '');
+  }
+}
+function drawInter(){
+  const el = $('#inter'); if (!el) return;
+  if (X.ex === 1) el.innerHTML = padHTML();
+  else if (X.ex === 3) { el.innerHTML = placeHTML(); bindPlace(); }
+  else el.innerHTML = X.manual ? manualHTML() : micHTML();
+}
+
+/* exercice 1 : clavier de réponse */
+function padHTML(){
+  const A = X.ans, hasAcc = X.pool.some(k => parse(k).a);
+  const octs = [...new Set(universe().map(k => parse(k).o))].sort();
+  return `<div class="pad">
+    ${S.withOct ? `<div class="padRow"><span class="lbl">Octave</span>${octs.map(o => `<button class="${A.o === o ? 'on' : ''}" data-act="ansO" data-o="${o}">${octLabel(o)}</button>`).join('')}</div>` : ''}
+    ${hasAcc ? `<div class="padRow"><span class="lbl">Altération</span><button class="${A.a === 1 ? 'on' : ''}" data-act="ansA" data-a="1" aria-label="dièse">♯</button><button class="${A.a === -1 ? 'on' : ''}" data-act="ansA" data-a="-1" aria-label="bémol">♭</button></div>` : ''}
+    <div class="names">${SOL.map((s, i) => `<button class="${A.l === i ? 'on' : ''}" data-act="ansL" data-l="${i}">${s}</button>`).join('')}</div>
+    ${hasAcc || S.withOct ? `<p class="hint" style="margin:0">Choisis ${hasAcc ? "l'altération éventuelle " : ''}${hasAcc && S.withOct ? 'et ' : ''}${S.withOct ? "l'octave " : ''}avant ou après le nom : la réponse part dès qu'elle est complète.</p>` : ''}
+  </div>`;
+}
+function checkAns(){
+  const A = X.ans;
+  if (A.l == null || (S.withOct && A.o == null)) { drawInter(); return; }
+  const t = parse(X.target), ok = A.l === t.l && A.a === t.a && (!S.withOct || A.o === t.o);
+  const given = SOL[A.l] + accSym(A.a) + (S.withOct ? octLabel(A.o) : '');
+  answered(ok, ok ? '' : `C'était ${nmHTML(X.target, S.withOct)} <span class="hint">(tu as répondu ${given})</span>`);
+}
+
+/* exercice 3 : poser la note sur la portée */
+function uRange(){ const st = universe().map(sk); return [Math.min(...st), Math.max(...st)]; }
+function placeStaff(mark){
+  const sp = 20, [uLo, uHi] = uRange(), lo = Math.min(-8, uLo - 1), hi = Math.max(12, uHi + 1);
+  const {Y, H} = frame(lo, hi, sp, 8), W = sp*12;
+  let s = `<svg class="stf" id="pst" viewBox="0 0 ${W} ${H}" role="img" aria-label="Portée : touche pour poser la note">` + staffLines(0, W, Y) + glyph('gClef8vb', sp*0.6, Y(2), sp, 'clef');
+  const P = X.place, x = W*0.5;
+  if (P.st != null) {
+    const d = P.st + 30, k = key(((d % 7) + 7) % 7, P.a, Math.floor(d/7) - 1);
+    s += noteSVG(k, mark === 'bad' ? x - sp*1.1 : x, Y, sp, mark ? (mark === 'ok' ? 'okc' : 'badc') : 'on');
+  }
+  if (mark === 'bad') s += noteSVG(X.target, x + sp*2.4, Y, sp, 'okc');
+  return {svg: s + '</svg>', Y, sp, lo, hi, W, H};
+}
+function placeHTML(mark){
+  const hasAcc = X.pool.some(k => parse(k).a), P = X.place;
+  return `<div class="place"><div class="tapz" id="tapz">${placeStaff(mark).svg}</div>
+    <div class="row center" style="margin-top:10px">
+      <button class="btn sec sq" data-act="nudge" data-d="1" aria-label="Monter la note">▲</button>
+      <button class="btn sec sq" data-act="nudge" data-d="-1" aria-label="Descendre la note">▼</button>
+      ${hasAcc ? [[-1,'♭'],[0,'♮'],[1,'♯']].map(([a, l]) => `<button class="btn sec sq ${P.a === a ? 'on' : ''}" data-act="pAcc" data-a="${a}">${l}</button>`).join('') : ''}
+      <button class="btn" data-act="pOk" ${P.st == null ? 'disabled' : ''}>Valider</button>
+    </div><p class="hint" style="text-align:center">Touche la portée pour poser la note, puis ajuste avec les flèches.</p></div>`;
+}
+function bindPlace(){
+  const z = $('#tapz'); if (!z) return;
+  z.onpointerdown = e => {
+    if (X.locked) return;
+    const svg = $('#pst'); if (!svg) return;
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    const g = placeStaff(), [uLo, uHi] = uRange();
+    const yb = g.Y(0), st = Math.round((yb - p.y)/(g.sp/2));
+    X.place.st = Math.max(uLo, Math.min(uHi, st));
+    e.preventDefault(); drawInter();
+  };
+}
+function checkPlace(){
+  const P = X.place; if (P.st == null) return;
+  const d = P.st + 30, l = ((d % 7) + 7) % 7, o = Math.floor(d/7) - 1, k = key(l, P.a, o), t = parse(X.target);
+  const ok = S.withOct ? k === X.target : (l === t.l && P.a === t.a);
+  answered(ok, ok ? '' : `C'était ${nmHTML(X.target, S.withOct)} (en vert)`);
+  const el = $('#inter'); if (el) { el.innerHTML = placeHTML(ok ? 'ok' : 'bad'); }
+}
+
+/* exercices 2 et 4 : jouer */
+function micHTML(){
+  return `<div class="mic">
+    <div class="heard dim" id="heard">${S.showHeard ? '…' : ''}</div>
+    ${S.showHeard ? '<div class="tuner" title="Justesse"><i id="needle"></i></div>' : ''}
+    <div class="meter" title="Niveau du micro (le trait noir : seuil d'écoute)"><i id="lvl"></i><b id="gate"></b></div>
+    <p class="hint" id="micMsg" style="margin:0">Joue la note, je l'écoute.</p>
+    <div class="row center"><button class="btn sec" data-act="reveal">Voir la réponse</button><button class="btn sec" data-act="skip">Passer</button></div>
+    <div id="rv">${X.revealed ? revealHTML() : ''}</div></div>`;
+}
+function manualHTML(){
+  return `<div class="mic"><p class="warn">${X.why} Mode sans micro : joue la note, puis vérifie toi-même.</p>
+    ${X.revealed ? revealHTML() + `<div class="row center"><button class="btn" data-act="self" data-ok="1">J'avais juste</button><button class="btn sec" data-act="self" data-ok="0">Raté</button></div>`
+      : `<button class="btn" data-act="reveal">Voir la réponse</button>`}</div>`;
+}
+function revealHTML(){
+  const n = parse(X.target), t = mk(X.target), hi = 64 + S.maxFret, marks = [];
+  for (let m = 40; m <= hi; m++) if (X.anyOct ? (m - t) % 12 === 0 : m === t) marks.push({m, k: key(n.l, n.a, (m - PCS[n.l] - n.a)/12 - 1)});
+  return `<div class="reveal"><div class="rv-name">${X.anyOct ? nmHTML(X.target, false) + ' <small style="display:inline">à toutes les octaves</small>' : nmHTML(X.target, true)}</div>`
+    + `<div class="scroll">${fretSVG({mini:true, marks}).svg}</div>`
+    + (X.anyOct ? '' : `<p class="hint" style="margin:0">${positions(t).map(p => `corde ${p.s + 1} (${STRN[p.s]}), case ${p.f}`).join(' · ')}</p>`) + '</div>';
+}
+function setNeedle(c){ const n = $('#needle'); if (n) n.style.left = (50 + Math.max(-50, Math.min(50, c))) + '%'; }
+function onMic(fr){
+  if (!X || !X.running) return;
+  const lv = $('#lvl'), gt = $('#gate'), sc = v => Math.min(100, Math.sqrt(v/0.12)*100) + '%';
+  if (lv) lv.style.width = sc(fr.rms);
+  if (gt) gt.style.left = sc(fr.gate);
+  const h = $('#heard');
+  if (h && S.showHeard) {
+    if (fr.stable != null) { h.innerHTML = nmHTML(prefSpell(fr.stable), true); h.classList.remove('dim'); setNeedle(fr.mf != null && Math.round(fr.mf) === fr.stable ? (fr.mf - fr.stable)*100 : 0); }
+    else if (fr.m == null) h.classList.add('dim');
+  }
+  if (X.locked || X.manual) return;
+  const D = X.det;
+  if (fr.stable == null) { if (fr.m == null && ++D.sil >= 6) D.ignore = null; D.wr = 0; return; }
+  D.sil = 0;
+  const m = fr.stable;
+  if (D.ignore != null && m === D.ignore) return;      // la note précédente sonne encore
+  D.ignore = null;
+  const t = mk(X.target), sameClass = ((m - t) % 12 + 12) % 12 === 0;
+  if (X.anyOct ? sameClass : m === t) {
+    D.ignore = m;
+    return answered(!X.failed, '', true);
+  }
+  if (m === D.wm) D.wr++; else { D.wm = m; D.wr = 1; }
+  if (D.wr >= (sameClass ? 10 : 5) && D.flag !== m && Date.now() - D.t0 > 300) {
+    D.flag = m;
+    X.failed = true; buzz();
+    const msg = sameClass ? `Bonne note, mais une octave trop ${m > t ? 'haut' : 'bas'}.` : `Pas encore : tu joues ${nmHTML(prefSpell(m), true)}.`;
+    fb(msg, 'bad'); const mm = $('#micMsg'); if (mm) mm.textContent = 'Essaie encore, ou affiche la réponse.';
+  }
+}
+function buzz(){ if (S.vib) try { navigator.vibrate && navigator.vibrate(120); } catch(e){} }
+
+function answered(ok, msg, solved){
+  // ok : réussi du premier coup (compté) ; solved : la bonne note a fini par être jouée (exercices 2 et 4)
+  if (!X || X.locked) return;
+  X.locked = true;
+  const ms = Date.now() - X.start;
+  X.n++; if (ok) X.ok++;
+  X.log.push({k:X.target, ok, ms}); record(X.ex, X.target, ok, ms); updBar();
+  const shownOct = X.ex === 2 || X.ex === 4 || S.withOct;
+  const good = ok || solved;
+  if (good) fb('✓ ' + nmHTML(X.target, shownOct) + (ok ? '' : ' <small style="display:inline">pas du premier coup</small>'), 'ok');
+  else { buzz(); fb(msg || `C'était ${nmHTML(X.target, shownOct)}`, 'bad', true); }
+  drawPrompt(good ? 'okc' : 'badc');
+  if (X.ex === 2 && good) { const h = $('.helpName'); if (h) h.innerHTML = nmHTML(X.target, true); }
+  clearTimeout(X.nt);
+  X.nt = setTimeout(() => { if (X && X.running) nextPrompt(); }, good ? (ok ? 750 : 1100) : 2200);
+}
+function finish(){
+  if (!X) return;
+  clearTimeout(X.nt); X.running = false; stopSession(); LAST = X;
+  go('bilan');
+}
+function stopSession(){ clearInterval(TICK); if (X) { X.running = false; clearTimeout(X.nt); } Mic.stop(); try { speechSynthesis.cancel(); } catch(e){} wake(false); }
+
+/* ---------- bilan ---------- */
+function renderBilan(){
+  const L = LAST; if (!L) return go('accueil');
+  setTop('Bilan', true);
+  const n = L.log.length, ok = L.log.filter(x => x.ok).length, pct = n ? Math.round(100*ok/n) : 0;
+  const tm = n ? L.log.reduce((a, x) => a + x.ms, 0)/n/1000 : 0;
+  const miss = {}; L.log.filter(x => !x.ok).forEach(x => miss[x.k] = (miss[x.k] || 0) + 1);
+  const mk2 = Object.entries(miss).sort((a, b) => b[1] - a[1] || cmpKey(a[0], b[0]));
+  app.innerHTML = `<section class="bil"><p class="hint" style="margin:0">${L.ex}. ${EXOS[L.ex].t}</p>
+    <div class="score"><span class="big">${ok}<span class="of"> / ${n}</span></span><span>${n ? `réussies du premier coup, soit ${pct} %` : 'aucune note jouée'}</span></div>
+    ${n ? `<p style="margin:0">Temps moyen par note : <b>${tm.toFixed(1).replace('.', ',')} s</b></p>` : ''}
+    ${mk2.length ? `<h2>À retravailler</h2><div class="row">${mk2.map(([k, c]) => `<span class="chip static">${nmHTML(k, true)}${c > 1 ? ' ×' + c : ''}</span>`).join('')}</div>` : (n ? '<p class="okmsg">Aucune erreur sur cette série.</p>' : '')}
+    <div class="row" style="margin-top:12px"><button class="btn" data-act="start" data-ex="${L.ex}">Recommencer</button><button class="btn sec" data-act="go" data-r="notes">Changer les notes</button><button class="btn sec" data-act="go" data-r="accueil">Accueil</button></div></section>`;
+}
+
+/* ---------- statistiques ---------- */
+function renderStats(){
+  setTop('Statistiques', true);
+  const rows = Object.entries(STATS[statEx] || {}).filter(([k, s]) => s.n > 0 && universe().set.has(k)).sort((a, b) => b[1].f - a[1].f || cmpKey(a[0], b[0]));
+  app.innerHTML = `<div class="tabs">${[1,2,3,4].map(i => `<button class="tab ${i === statEx ? 'on' : ''}" data-act="statEx" data-ex="${i}">${i}. ${EXOS[i].t}</button>`).join('')}</div>
+    ${rows.length ? `<table><thead><tr><th>Note</th><th class="num">Essais</th><th>Réussite</th><th class="num">Temps moyen</th></tr></thead><tbody>${rows.map(([k, s]) => { const p = Math.round(100*s.ok/s.n); return `<tr><td><b>${nmHTML(k, true)}</b></td><td class="num">${s.n}</td><td><div class="row" style="flex-wrap:nowrap"><div class="bar" style="flex:1"><i style="width:${p}%"></i></div><span class="num" style="width:3.2em;text-align:right">${p} %</span></div></td><td class="num">${(s.t/1000).toFixed(1).replace('.', ',')} s</td></tr>`; }).join('')}</tbody></table>
+      <p class="hint">En haut : les notes ratées le plus souvent ces derniers temps. Ce sont elles qui reviennent le plus si « Revoir plus souvent les notes ratées » est activé.</p>`
+      : '<p class="empty">Pas encore de résultats pour cet exercice.</p>'}
+    <button class="btn sec" data-act="resetStats" style="margin-top:18px">${resetArm ? 'Confirmer : tout effacer' : 'Remettre les statistiques à zéro'}</button>`;
+}
+
+/* ---------- réglages ---------- */
+function renderSettings(){
+  setTop('Réglages', true);
+  const tg = (k, label, help) => `<label class="opt sw"><span><b>${label}</b>${help ? `<small>${help}</small>` : ''}</span><input type="checkbox" data-set="${k}" ${S[k] ? 'checked' : ''}></label>`;
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${S[k] === v ? 'on' : ''}" data-act="set" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  app.innerHTML = `<section class="set">
+    <h2>Noms des notes</h2>
+    <div class="opt"><b>Numéros d'octave</b>${seg('oct', [['fr','Français'],['int','International']])}
+      <small>${S.oct === 'fr' ? 'La3 = 440 Hz. Corde de Mi grave à vide = Mi1, Mi aigu à vide = Mi3.' : 'La4 = 440 Hz. Corde de Mi grave à vide = Mi2, Mi aigu à vide = Mi4.'} Les octaves suivent le son réel ; la portée utilise la clé de sol avec un 8 en dessous, comme les partitions de guitare.</small></div>
+    ${tg('withOct', "Exiger l'octave dans les exercices", 'Les noms s\'affichent avec leur octave (Sol2) ; aux exercices 1, 3 et 4, il faut la bonne octave.')}
+    <h2>Guitare</h2>
+    <div class="opt"><b>Case la plus haute</b>${seg('maxFret', [[5,'5'],[7,'7'],[9,'9'],[12,'12'],[15,'15'],[19,'19']])}<small>Limite les notes proposées et la taille du manche.</small></div>
+    <div class="opt"><b>Notes altérées sur le manche</b>${seg('accPref', [['#','♯ dièses'],['b','♭ bémols']])}<small>Écriture utilisée quand tu choisis une note noire sur le manche ou que l'appli nomme ce qu'elle entend.</small></div>
+    <h2>Micro (exercices 2 et 4)</h2>
+    <div class="opt"><b>Sensibilité</b><input type="range" min="0" max="4" step="1" value="${S.sens}" data-set="sens" aria-label="Sensibilité du micro"><small>Augmente-la si tes notes ne sont pas entendues ; baisse-la si des bruits sont pris pour des notes.</small></div>
+    ${tg('strict2', 'Exercice 2 : octave exacte', 'La note lue doit être jouée à la hauteur écrite, pas une octave au-dessus ou en dessous.')}
+    ${tg('showHeard', 'Afficher la note entendue', 'Avec un indicateur de justesse : pratique pour vérifier que le micro entend bien.')}
+    ${tg('voice', 'Exercice 4 : dire la note à voix haute', 'Le micro se met en pause pendant que la voix parle.')}
+    ${tg('vib', 'Vibrer en cas d\'erreur', '')}
+    <h2>Apprentissage</h2>
+    ${tg('adapt', 'Revoir plus souvent les notes ratées', 'Les notes ratées récemment reviennent jusqu\'à cinq fois plus souvent.')}
+    <h2>Utiliser le micro</h2>
+    <p>Le micro ne marche que si l'appli est ouverte directement dans le navigateur : une adresse en https (par exemple ta page GitHub Pages) ou le fichier « Solfege guitare.html » ouvert dans Chrome. Dans l'appli Claude, il est bloqué : les exercices 2 et 4 passent alors en mode sans micro (tu affiches la réponse et tu te notes).</p>
+    <p>À la première écoute, Chrome demande l'autorisation d'utiliser le micro : accepte-la.</p>
+    <p>Pour une bonne écoute : guitare accordée, téléphone posé à 30–50 cm de la guitare, pièce calme, une seule note à la fois.</p>
+    <p class="credits">Clé et altérations : police Bravura (Steinberg, licence SIL OFL 1.1). Détection de la hauteur : algorithme YIN (A. de Cheveigné et H. Kawahara, J. Acoust. Soc. Am. 111(4), 2002).</p>
+  </section>`;
+}
+
+/* ---------- événements ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const d = el.dataset;
+  switch (d.act) {
+    case 'go': go(d.r); break;
+    case 'sess': S.sess = d.k; saveS(); renderHome(); break;
+    case 'start': startExo(d.ex); break;
+    case 'tab': S.tab = d.v; saveS(); renderNotes(); break;
+    case 'tog': tog(d.k); renderSel(); break;
+    case 'octAll': setGroup(universe().filter(k => { const n = parse(k); return n.o === +d.o && (S.selAcc || !n.a); })); renderSel(); break;
+    case 'selVar': S.selVar = +d.v; saveS(); renderSel(); break;
+    case 'varAll': setGroup(universe().filter(k => parse(k).a === S.selVar)); renderSel(); break;
+    case 'fbTog': { const m = +d.m, ks = spellings(m); if (ks.some(k => SEL.has(k))) ks.forEach(k => SEL.delete(k)); else SEL.add(prefSpell(m)); saveSel(); renderSel(); break; }
+    case 'strNat': { const i = +d.s, ks = []; for (let f = 0; f <= S.maxFret; f++) { const sp = spellings(OPEN[i] + f); if (sp.length === 1) ks.push(sp[0]); } setGroup(ks); renderSel(); break; }
+    case 'fretNat': { const f = +d.f, ks = []; OPEN.forEach(om => { const sp = spellings(om + f); if (sp.length === 1) ks.push(sp[0]); }); setGroup(ks); renderSel(); break; }
+    case 'preset': SEL = new Set(PRESETS[+d.i][1]()); saveSel(); renderSel(); break;
+    case 'clear': SEL.clear(); saveSel(); renderSel(); break;
+    case 'set': { const v = d.v, k = d.k; S[k] = (k === 'maxFret') ? +v : v; saveS(); if ($('#selView')) renderSel(); else renderSettings(); break; }
+    case 'statEx': statEx = +d.ex; resetArm = false; renderStats(); break;
+    case 'resetStats': if (resetArm) { STATS = {}; store.set('stats', STATS); resetArm = false; } else resetArm = true; renderStats(); break;
+    case 'quit': finish(); break;
+    case 'next': if (X && X.running) { clearTimeout(X.nt); nextPrompt(); } break;
+    case 'ansL': if (!X.locked) { X.ans.l = +d.l; checkAns(); } break;
+    case 'ansO': if (!X.locked) { X.ans.o = +d.o; checkAns(); } break;
+    case 'ansA': if (!X.locked) { X.ans.a = X.ans.a === +d.a ? 0 : +d.a; drawInter(); } break;
+    case 'nudge': if (!X.locked) { const [uLo, uHi] = uRange(); const P = X.place; P.st = P.st == null ? 2 : Math.max(uLo, Math.min(uHi, P.st + (+d.d))); drawInter(); } break;
+    case 'pAcc': if (!X.locked) { X.place.a = +d.a; drawInter(); } break;
+    case 'pOk': if (!X.locked) checkPlace(); break;
+    case 'reveal': if (!X.locked) { X.revealed = true; X.failed = true; if (X.manual) drawInter(); else { const r = $('#rv'); if (r) r.innerHTML = revealHTML(); const mm = $('#micMsg'); if (mm) mm.textContent = 'Joue-la maintenant pour passer à la suivante.'; } } break;
+    case 'skip': if (!X.locked) answered(false, `Passée : c'était ${nmHTML(X.target, true)}`); break;
+    case 'self': if (!X.locked) answered(d.ok === '1' && true, d.ok === '1' ? '' : `C'était ${nmHTML(X.target, true)}`); break;
+    case 'sayAgain': say(X.target); break;
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target; const k = el.dataset && el.dataset.set; if (!k) return;
+  S[k] = el.type === 'checkbox' ? el.checked : +el.value; saveS();
+  if (k === 'help2' && X && X.running) drawPrompt();
+  else if (k === 'selAcc') renderSel();
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && X && X.running && Mic.on) wake(true); });
+window.__sg = { get X(){ return X; }, get S(){ return S; }, Mic, parse, mk, sk, universe, pool };
+route();
+}
+</script>
+</body>
+</html>
